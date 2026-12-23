@@ -108,6 +108,7 @@ elif [ "$ver" == "Sisyphus" ]; then
 
   sed -i "s| pub/distributions/ALTLinux|/pub/distributions/ALTLinux |g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   sed -i "s|/pub/distributions/ALTLinux /Sisyphus|/pub/distributions ALTLinux/Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
+  sed -i "s|pub distributions/ALTLinux/Sisyphus|pub/distributions/ALTLinux/ Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
 
   tmp_list=$(mktemp)
   grep "^#" /etc/apt/sources.list | tee "$tmp_list"
@@ -123,10 +124,10 @@ fi
 if [ "$rpm_arch" == "x86_64" ]; then
   # add Autoimports
   if [[ "$ver" == "p9" || "$ver" == "p10" || "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
-    apt-repo add "rpm http://mirror.yandex.ru/altlinux/autoimports/$ver x86_64 autoimports"
-    apt-repo add "rpm http://mirror.yandex.ru/altlinux/autoimports/$ver noarch autoimports"
-    apt-repo add "rpm-src http://mirror.yandex.ru/altlinux/autoimports/$ver x86_64 autoimports"
-    apt-repo add "rpm-src http://mirror.yandex.ru/altlinux/autoimports/$ver noarch autoimports"
+    apt-repo add "rpm http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/x86_64 autoimports"
+    apt-repo add "rpm http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/noarch autoimports"
+    apt-repo add "rpm-src http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/x86_64 autoimports"
+    apt-repo add "rpm-src http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/noarch autoimports"
   fi
 fi
 
