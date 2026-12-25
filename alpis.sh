@@ -2,9 +2,9 @@
 # ALT Linux post install script
 
 if lsb_release -cs | grep -qEi "Destiny|CaptainFinn|Laertes|Hypericum|Autolycus|Salvia|Giuseppe|Sisyphus"; then
-	if lsb_release -d | grep -qE "p9|9\."; then
+    if lsb_release -d | grep -qE "p9|9\."; then
         ver=p9
-	fi
+    fi
     if lsb_release -d | grep -qE "p10|10\."; then
         ver=p10
     fi
@@ -32,10 +32,10 @@ then
 fi
 
 rpm_arch="$(arch)"
-if [[ "$rpm_arch" == "x86_64" || "$rpm_arch" == "aarch64" || "$rpm_arch" == "loongarch64" ]]; then
+if [[ "$rpm_arch" == "x86_64" || "$rpm_arch" == "aarch64" || "$rpm_arch" == "loongarch64" || "$rpm_arch" == "riscv64" ]]; then
     echo "Detected CPU architecture is $rpm_arch, it is supported."
 else
-    echo "Currently only amd64 (x86_64), arm64 (aarch64) and loongarch64 CPU architectures are supported!"
+    echo "Currently only amd64 (x86_64), arm64 (aarch64), loongarch64 and riscv64 CPU architectures are supported!"
     exit 4
 fi
 
@@ -103,12 +103,17 @@ elif [ "$ver" == "Sisyphus" ]; then
     apt-repo add "$(apt-repo | grep Sisyphus | grep 'aarch64 ' | sed 's/^rpm /rpm-src /' | sed 's/\[alt\]//' | sed 's/debuginfo//g' | sort -u | head -n1)"
   elif [ "$rpm_arch" == "loongarch64" ]; then
     apt-repo add "$(apt-repo | grep Sisyphus | grep 'loongarch64 ' | sed 's/^rpm /rpm-src /' | sed 's/\[alt\]//' | sed 's/debuginfo//g' | sort -u | head -n1)"
+  elif [ "$rpm_arch" == "riscv64" ]; then
+    apt-repo add "$(apt-repo | grep Sisyphus | grep 'riscv64 ' | sed 's/^rpm /rpm-src /' | sed 's/\[alt\]//' | sed 's/debuginfo//g' | sort -u | head -n1)"
   fi
   apt-repo add "$(apt-repo | grep Sisyphus | grep 'noarch ' | sed 's/^rpm /rpm-src /' | sed 's/\[alt\]//' | sort -u | head -n1)"
 
   sed -i "s| pub/distributions/ALTLinux|/pub/distributions/ALTLinux |g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   sed -i "s|/pub/distributions/ALTLinux /Sisyphus|/pub/distributions ALTLinux/Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   sed -i "s|pub distributions/ALTLinux/Sisyphus|pub/distributions/ALTLinux/ Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
+  if [ "$rpm_arch" == "riscv64" ]; then
+    sed -i "s|pub distributions/ALTLinux/ports/riscv64/Sisyphus/|/pub/distributions/ALTLinux ports/riscv64/Sisyphus/|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
+  fi
 
   tmp_list=$(mktemp)
   grep "^#" /etc/apt/sources.list | tee "$tmp_list"
@@ -346,8 +351,8 @@ if [ "$ver" == "p10" ]; then
 
   if [ $is_docker == 1 ]; then
     if [ -z "$SUDO_USER" ]; then
-	    SUDO_USER=temp_user
-	    useradd "$SUDO_USER" || true
+        SUDO_USER=temp_user
+        useradd "$SUDO_USER" || true
     fi
   fi
 
@@ -376,8 +381,8 @@ if [ "$ver" == "p10" ]; then
 
   if [ $is_docker == 1 ]; then
     if [ "$SUDO_USER" == "temp_user" ]; then
-	    unset SUDO_USER
-	    userdel -r -f temp_user
+        unset SUDO_USER
+        userdel -r -f temp_user
     fi
   fi
 
@@ -405,8 +410,8 @@ if [ "$DESKTOP_SESSION" == "mate" ]; then
 
   if [ $is_docker == 1 ]; then
     if [ -z "$SUDO_USER" ]; then
-	    SUDO_USER=temp_user
-	    useradd "$SUDO_USER" || true
+        SUDO_USER=temp_user
+        useradd "$SUDO_USER" || true
     fi
   fi
 
@@ -503,7 +508,7 @@ apt-get install -y gimp
 apt-get install -y inkscape
 
 # Double Commander
-if [ "$rpm_arch" != "loongarch64" ]; then
+if [[ "$rpm_arch" != "loongarch64" && "$rpm_arch" != "riscv64" ]]; then
   apt-get install -y doublecmd-gtk
 fi
 
@@ -597,7 +602,7 @@ if [ "$rpm_arch" == "x86_64" ]; then
   fi
 
   if [ $is_docker == 0 ]; then
-  	usermod -a -G vboxusers "$SUDO_USER"
+    usermod -a -G vboxusers "$SUDO_USER"
   fi
 fi
 
@@ -612,7 +617,9 @@ fi
 if [[ "$ver" == "p9" || "$ver" == "p10" ]]; then
   apt-get install -y libpq5 libsqlite sqlite R-base R-devel R-doc-html
 elif [[ "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
-  apt-get install -y libpq5 libsqlite3-devel R-base R-devel R-doc-html
+  if [ "$rpm_arch" != "riscv64" ]; then
+    apt-get install -y libpq5 libsqlite3-devel R-base R-devel R-doc-html
+  fi
 fi
 
 if [ "$rpm_arch" == "x86_64" ]; then
@@ -671,48 +678,50 @@ elif [ "$(arch)" == "aarch64" ]; then
     LATEST_PANDOC_DEB_URL="https://github.com/jgm/pandoc/releases/download/2.16.1/pandoc-2.16.1-1-arm64.deb"
     wget -c $LATEST_PANDOC_DEB_URL;
     epm install -y --repack /tmp/pandoc-2.16.1-1-arm64.deb
+else
+    apt-get install -y pandoc
 fi
 
 # bookdown install for local user
-apt-get install -y rpm-build libssl-devel libcurl-devel libxml2-devel libcairo-devel gcc gcc-c++ libfribidi-devel libtiff-devel libjpeg-devel libgit2-devel libwebp-devel R-tcltk cmake
-apt-get install -y evince
+if [ "$rpm_arch" != "riscv64" ]; then
+  apt-get install -y rpm-build libssl-devel libcurl-devel libxml2-devel libcairo-devel gcc gcc-c++ libfribidi-devel libtiff-devel libjpeg-devel libgit2-devel libwebp-devel R-tcltk cmake
+  apt-get install -y evince
 
-if [ "$ver" == "p9" ]; then
+  if [ "$ver" == "p9" ]; then
     r_ver="3.6"
-fi
-if [ "$ver" == "p10" ]; then
+  elif [ "$ver" == "p10" ]; then
     r_ver="4.1"
-fi
-if [[ "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
+  elif [[ "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
     r_ver="4.5"
-fi
-
-## install R-packages with specific versions for reproducibility
-bookdown_ver="0.37"
-knitr_ver="1.45"
-xaringan_ver="0.29"
-
-if [[ "$ver" == "p10" || "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
-  if [ $is_docker == 0 ]; then
-	su -l "$SUDO_USER" -c "mkdir -p /home/$SUDO_USER/R/x86_64-alt-linux-gnu-library/$r_ver"
-    su -l "$SUDO_USER" -c "R -e \"install.packages(c('devtools','tikzDevice','remotes'), repos='http://cran.r-project.org/', lib='/home/$SUDO_USER/R/x86_64-alt-linux-gnu-library/$r_ver')\""
-
-    su -l "$SUDO_USER" -c "R -e \"require(devtools); install_version('bookdown', version = '$bookdown_ver', repos = 'http://cran.r-project.org')\""
-	su -l "$SUDO_USER" -c "R -e \"require(devtools); install_version('knitr', version = '$knitr_ver', repos = 'http://cran.r-project.org')\""
-	su -l "$SUDO_USER" -c "R -e \"require(devtools); install_version('xaringan', version = '$xaringan_ver', repos = 'http://cran.r-project.org/')\""
-  else
-	R -e "install.packages(c('devtools','tikzDevice','remotes'), repos='http://cran.r-project.org')"
-
-	R -e "require(devtools); install_version('bookdown', version = '$bookdown_ver', repos = 'http://cran.r-project.org')"
-	R -e "require(devtools); install_version('knitr', version = '$knitr_ver', repos = 'http://cran.r-project.org')"
-	R -e "require(devtools); install_version('xaringan', version = '$xaringan_ver', repos = 'http://cran.r-project.org/')"
   fi
-elif [ "$ver" == "p9" ]; then
-  if [ $is_docker == 0 ]; then
-	su -l "$SUDO_USER" -c "mkdir -p /home/$SUDO_USER/R/x86_64-alt-linux-gnu-library/$r_ver"
-    su -l "$SUDO_USER" -c "R -e \"install.packages(c('bookdown','knitr','xaringan'), repos='http://cran.r-project.org/', lib='/home/$SUDO_USER/R/x86_64-alt-linux-gnu-library/$r_ver')\""
-  else
-	R -e "install.packages(c('bookdown','knitr','xaringan'), repos = 'http://cran.r-project.org/')"
+
+  ## install R-packages with specific versions for reproducibility
+  bookdown_ver="0.37"
+  knitr_ver="1.45"
+  xaringan_ver="0.29"
+
+  if [[ "$ver" == "p10" || "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
+    if [ $is_docker == 0 ]; then
+      su -l "$SUDO_USER" -c "mkdir -p /home/$SUDO_USER/R/${rpm_arch}-alt-linux-gnu-library/$r_ver"
+      su -l "$SUDO_USER" -c "R -e \"install.packages(c('devtools','tikzDevice','remotes'), repos='http://cran.r-project.org/', lib='/home/$SUDO_USER/R/${rpm_arch}-alt-linux-gnu-library/$r_ver')\""
+
+      su -l "$SUDO_USER" -c "R -e \"require(devtools); install_version('bookdown', version = '$bookdown_ver', repos = 'http://cran.r-project.org')\""
+      su -l "$SUDO_USER" -c "R -e \"require(devtools); install_version('knitr', version = '$knitr_ver', repos = 'http://cran.r-project.org')\""
+      su -l "$SUDO_USER" -c "R -e \"require(devtools); install_version('xaringan', version = '$xaringan_ver', repos = 'http://cran.r-project.org/')\""
+    else
+      R -e "install.packages(c('devtools','tikzDevice','remotes'), repos='http://cran.r-project.org')"
+
+      R -e "require(devtools); install_version('bookdown', version = '$bookdown_ver', repos = 'http://cran.r-project.org')"
+      R -e "require(devtools); install_version('knitr', version = '$knitr_ver', repos = 'http://cran.r-project.org')"
+      R -e "require(devtools); install_version('xaringan', version = '$xaringan_ver', repos = 'http://cran.r-project.org/')"
+    fi
+  elif [ "$ver" == "p9" ]; then
+    if [ $is_docker == 0 ]; then
+      su -l "$SUDO_USER" -c "mkdir -p /home/$SUDO_USER/R/${rpm_arch}-alt-linux-gnu-library/$r_ver"
+      su -l "$SUDO_USER" -c "R -e \"install.packages(c('bookdown','knitr','xaringan'), repos='http://cran.r-project.org/', lib='/home/$SUDO_USER/R/${rpm_arch}-linux-gnu-library/$r_ver')\""
+    else
+      R -e "install.packages(c('bookdown','knitr','xaringan'), repos = 'http://cran.r-project.org/')"
+    fi
   fi
 fi
 
@@ -742,14 +751,16 @@ fi
 # ReText
 apt-get install -y retext
 if [[ "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then # need PyQt6 WebEngine for WebEngine (Chromium) render on p11
-  apt-get install -y python3-module-PyQt6-WebEngine
+  if [ "$rpm_arch" != "riscv64" ]; then
+    apt-get install -y python3-module-PyQt6-WebEngine
+  fi
 fi
 
 if [ $is_docker == 0 ]; then
-	echo mathjax | sudo -u "$SUDO_USER" -- tee -a ~/.config/markdown-extensions.txt
-	chown "$SUDO_USER": ~/.config/markdown-extensions.txt
+  echo mathjax | sudo -u "$SUDO_USER" -- tee -a ~/.config/markdown-extensions.txt
+  chown "$SUDO_USER": ~/.config/markdown-extensions.txt
 else
-	echo mathjax >> /etc/skel/.config/markdown-extensions.txt
+  echo mathjax >> /etc/skel/.config/markdown-extensions.txt
 fi
 
 # PlayOnLinux
@@ -767,7 +778,7 @@ if [ "$rpm_arch" == "x86_64" ]; then
 fi
 
 # NotepadQQ
-if [ "$rpm_arch" != "loongarch64" ]; then
+if [[ "$rpm_arch" != "loongarch64" && "$rpm_arch" != "riscv64" ]]; then
   apt-get install -y notepadqq
 fi
 
@@ -839,21 +850,25 @@ apt-get dedup -y
 
 ## Arduino from official site on p9, Fritzing from repo
 if [ $is_docker == 0 ]; then
-	usermod -a -G dialout "$SUDO_USER"
-	usermod -a -G uucp "$SUDO_USER"
+  usermod -a -G dialout "$SUDO_USER"
+  usermod -a -G uucp "$SUDO_USER"
 fi
 
 if [ "$ver" == "p9" ]; then
-	cd /tmp
-	wget -c https://downloads.arduino.cc/arduino-1.8.19-linux64.tar.xz
-	cd /opt
-	tar -xf /tmp/arduino-1.8.19-linux64.tar.xz
-	cd arduino-1.8.19
-	./install.sh
+  if [ "$rpm_arch" == "x86_64" ]; then
+    cd /tmp
+    wget -c https://downloads.arduino.cc/arduino-1.8.19-linux64.tar.xz
+    cd /opt
+    tar -xf /tmp/arduino-1.8.19-linux64.tar.xz
+    cd arduino-1.8.19
+    ./install.sh
 
-	rm -vf /home/*/Desktop/arduino-arduinoide.desktop /root/Desktop/arduino-arduinoide.desktop /home/*/Рабочий\ стол/arduino-arduinoide.desktop || true
+    rm -vf /home/*/Desktop/arduino-arduinoide.desktop /root/Desktop/arduino-arduinoide.desktop /home/*/Рабочий\ стол/arduino-arduinoide.desktop || true
+  fi
 elif [[ "$ver" == "p10" || "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
-	apt-get install -y arduino
+  if [ "$rpm_arch" != "riscv64" ]; then
+    apt-get install -y arduino
+  fi
 fi
 
 apt-get install -y fritzing
@@ -881,12 +896,12 @@ if [ "$rpm_arch" == "x86_64" ]; then
   cp -avrfu share/{icons,applications,mime} /usr/local/share/
   update-mime-database /usr/local/share/mime/
   update-menus
+fi
 
-  # use MATE desktop with Ayatana indicators on p11 and Sisyphus
-  if [[ $is_docker == 0 && "$DESKTOP_SESSION" == "mate" ]]; then
-    if [[ "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
-      apt-get install --reinstall -y alt-mate-ayatana-settings
-    fi
+# use MATE desktop with Ayatana indicators on p11 and Sisyphus
+if [[ $is_docker == 0 && "$DESKTOP_SESSION" == "mate" ]]; then
+  if [[ "$ver" == "p11" || "$ver" == "Sisyphus" ]]; then
+    apt-get install --reinstall -y alt-mate-ayatana-settings
   fi
 fi
 
