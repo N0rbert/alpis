@@ -96,6 +96,7 @@ if [[ "$ver" == "p9" || "$ver" == "p10" || "$ver" == "p11" ]]; then
   apt-repo add "$(apt-repo | grep branch | grep 'noarch ' | sed 's/^rpm /rpm-src /' | sort -u | head -n1)"
   ## temporary fix for https://bugzilla.altlinux.org/48551
   sed -i "s|pub distributions/ALTLinux|pub/distributions/ALTLinux |g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
+  sed -i "s|pub/distributions/ALTLinux /|pub/distributions/ALTLinux |g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
 elif [ "$ver" == "Sisyphus" ]; then
   if [ "$rpm_arch" == "x86_64" ]; then
     apt-repo add "$(apt-repo | grep Sisyphus | grep 'x86_64 ' | sed 's/^rpm /rpm-src /' | sed 's/\[alt\]//' | sed 's/debuginfo//g' | sort -u | head -n1)"
@@ -110,7 +111,7 @@ elif [ "$ver" == "Sisyphus" ]; then
 
   sed -i "s| pub/distributions/ALTLinux|/pub/distributions/ALTLinux |g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   sed -i "s|/pub/distributions/ALTLinux /Sisyphus|/pub/distributions ALTLinux/Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
-  sed -i "s|pub distributions/ALTLinux/Sisyphus|pub/distributions/ALTLinux/ Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
+  sed -i "s|pub distributions/ALTLinux/Sisyphus|pub/distributions/ALTLinux Sisyphus|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   if [ "$rpm_arch" == "riscv64" ]; then
     sed -i "s|pub distributions/ALTLinux/ports/riscv64/Sisyphus/|/pub/distributions/ALTLinux ports/riscv64/Sisyphus/|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   fi
@@ -133,6 +134,8 @@ if [ "$rpm_arch" == "x86_64" ]; then
     apt-repo add "rpm http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/noarch autoimports"
     apt-repo add "rpm-src http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/x86_64 autoimports"
     apt-repo add "rpm-src http://ftp.altlinux.org/pub/distributions/ALTLinux autoimports/$ver/noarch autoimports"
+
+    sed -i "s|pub distributions/ALTLinux/autoimports|pub/distributions/ALTLinux autoimports|g" /etc/apt/sources.list /etc/apt/sources.list.d/*.list
   fi
 fi
 
